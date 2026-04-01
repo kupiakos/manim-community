@@ -260,9 +260,12 @@ class DrawBorderThenFill(Animation):
 
     def get_outline(self) -> Mobject:
         outline = self.mobject.copy()
-        outline.set_fill(opacity=0)
         for sm in outline.family_members_with_points():
             sm.set_stroke(color=self.get_stroke_color(sm), width=self.stroke_width)
+
+        # Since get_stroke_color will be affected by setting the fill opacity to 0,
+        # the outline must have its fill set afterwards.
+        outline.set_fill(opacity=0)
         return outline
 
     def get_stroke_color(self, vmobject: VMobject | OpenGLVMobject) -> ManimColor:

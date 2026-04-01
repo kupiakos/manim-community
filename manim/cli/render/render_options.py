@@ -139,11 +139,11 @@ render_options = option_group(
             list(reversed([q["flag"] for q in QUALITIES.values() if q["flag"]])),
             case_sensitive=False,
         ),
-        help="Render quality at the follow resolution framerates, respectively: "
+        help="Render quality at the follow WxH@FPS, respectively: "
         + ", ".join(
             reversed(
                 [
-                    f"{q['pixel_width']}x{q['pixel_height']} {q['frame_rate']}FPS"
+                    f"{q['pixel_width']}x{q['pixel_height']}@{q['frame_rate']}"
                     for q in QUALITIES.values()
                     if q["flag"]
                 ]

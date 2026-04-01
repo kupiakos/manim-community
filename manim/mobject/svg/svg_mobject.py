@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from io import BytesIO
 import os
 from pathlib import Path
+from typing import BinaryIO
 from xml.etree import ElementTree as ET
 
 import numpy as np
@@ -88,6 +90,8 @@ class SVGMobject(VMobject, metaclass=ConvertToOpenGL):
         be saved using that key to be quickly retrieved if the same
         inputs need be processed later. For large SVGs which are used
         only once, this can be omitted to improve performance.
+    svg_data
+        Instead of `file_name`, this specifies the data bytes directly.
     kwargs
         Further arguments passed to the parent class.
     """
@@ -108,12 +112,14 @@ class SVGMobject(VMobject, metaclass=ConvertToOpenGL):
         svg_default: dict | None = None,
         path_string_config: dict | None = None,
         use_svg_cache: bool = True,
+        svg_data: bytes | None = None,
         **kwargs,
     ):
         super().__init__(color=None, stroke_color=None, fill_color=None, **kwargs)
 
         # process keyword arguments
         self.file_name = Path(file_name) if file_name is not None else None
+        self.svg_data = svg_data
 
         self.should_center = should_center
         self.svg_height = height
@@ -184,29 +190,43 @@ class SVGMobject(VMobject, metaclass=ConvertToOpenGL):
             self.svg_default,
             self.path_string_config,
             self.file_name,
+            self.svg_data,
             config.renderer,
         )
 
     def generate_mobject(self) -> None:
         """Parse the SVG and translate its elements to submobjects."""
-        file_path = self.get_file_path()
-        element_tree = ET.parse(file_path)
-        new_tree = self.modify_xml_tree(element_tree)
-        # Create a temporary svg file to dump modified svg to be parsed
-        modified_file_path = file_path.with_name(f"{file_path.stem}_{file_path.suffix}")
-        new_tree.write(modified_file_path)
+        with self.get_file_object() as svg_file:
+            element_tree = ET.parse(svg_file)
 
-        svg = se.SVG.parse(modified_file_path)
-        modified_file_path.unlink()
+        new_tree = self.modify_xml_tree(element_tree)
+        new_tree_data = BytesIO()
+        new_tree.write(new_tree_data)
+        new_tree_data.seek(0)
+
+        svg = se.SVG.parse(new_tree_data)
 
         mobjects = self.get_mobjects_from(svg)
         self.add(*mobjects)
         self.flip(RIGHT)  # Flip y
 
-    def get_file_path(self) -> Path:
-        """Search for an existing file based on the specified file name."""
+    def get_file_object(self) -> BinaryIO:
+        """Get a file object with the data of the SVGMobject"""
+        path = self.get_file_path()
+        if path is None:
+            if self.svg_data is None:
+                raise ValueError("Must specify file or svg_data for SVGMobject")
+            return BytesIO(self.svg_data)
+        if self.svg_data is not None:
+            raise ValueError("Cannot specify both file and svg_data for SVGMobject")
+        return open(path, 'rb')
+
+    def get_file_path(self) -> Path | None:
+        """Search for an existing file based on the specified file name.
+
+        Returns None if the """
         if self.file_name is None:
-            raise ValueError("Must specify file for SVGMobject")
+            return None
         return get_full_vector_image_path(self.file_name)
 
     def modify_xml_tree(self, element_tree: ET.ElementTree) -> ET.ElementTree:

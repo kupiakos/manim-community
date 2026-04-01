@@ -208,6 +208,42 @@ class QualityDict(TypedDict):
 
 # Video qualities
 QUALITIES: dict[str, QualityDict] = {
+    "fourk_quality_portrait": {
+        "flag": "kp",
+        "pixel_height": 3840,
+        "pixel_width": 2160,
+        "frame_rate": 60,
+    },
+    "production_quality_portrait": {
+        "flag": "pp",
+        "pixel_height": 2560,
+        "pixel_width": 1440,
+        "frame_rate": 60,
+    },
+    "high_quality_portrait": {
+        "flag": "hp",
+        "pixel_height": 1920,
+        "pixel_width": 1080,
+        "frame_rate": 60,
+    },
+    "medium_quality_portrait": {
+        "flag": "mp",
+        "pixel_height": 1280,
+        "pixel_width": 720,
+        "frame_rate": 30,
+    },
+    "low_quality_portrait": {
+        "flag": "lp",
+        "pixel_height": 854,
+        "pixel_width": 480,
+        "frame_rate": 15,
+    },
+    "example_quality_portrait": {
+        "flag": "ep",
+        "pixel_height": 854,
+        "pixel_width": 480,
+        "frame_rate": 30,
+    },
     "fourk_quality": {
         "flag": "k",
         "pixel_height": 2160,

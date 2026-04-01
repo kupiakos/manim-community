@@ -13,6 +13,7 @@ from bs4 import BeautifulSoup, Tag
 from pygments import highlight
 from pygments.formatters.html import HtmlFormatter
 from pygments.lexers import get_lexer_by_name, guess_lexer, guess_lexer_for_filename
+from pygments.style import Style
 from pygments.styles import get_all_styles
 
 from manim.constants import *
@@ -90,7 +91,7 @@ class Code(VMobject, metaclass=ConvertToOpenGL):
         The first line number to display. Defaults to 1.
     background
         The type of background to use. Can be either ``"rectangle"`` (the
-        default) or ``"window"``.
+        default) or ``"window"`` or ``None``.
     background_config
         Keyword arguments passed to the background constructor. Default
         settings are stored in the class attribute
@@ -125,17 +126,19 @@ class Code(VMobject, metaclass=ConvertToOpenGL):
         code_file: StrPath | None = None,
         code_string: str | None = None,
         language: str | None = None,
-        formatter_style: str = "vim",
+        formatter_style: str | Style = "vim",
         tab_width: int = 4,
         add_line_numbers: bool = True,
         line_numbers_from: int = 1,
-        background: Literal["rectangle", "window"] = "rectangle",
+        background: Literal["rectangle", "window"] | None = "rectangle",
         background_config: dict[str, Any] | None = None,
         paragraph_config: dict[str, Any] | None = None,
     ):
         super().__init__()
 
         if code_file is not None:
+            if code_string is not None:
+                raise ValueError("A code file and a code string cannot both be specified.")
             code_file = Path(code_file)
             code_string = code_file.read_text(encoding="utf-8")
             lexer = guess_lexer_for_filename(code_file.name, code_string)
@@ -248,10 +251,13 @@ class Code(VMobject, metaclass=ConvertToOpenGL):
             )
             buttons.shift(UP * 0.1 + LEFT * 0.1)
             self.background.add(buttons)
+        elif background is None:
+            self.background = None
         else:
             raise ValueError(f"Unknown background type: {background}")
 
-        self.add_to_back(self.background)
+        if background is not None:
+            self.add_to_back(self.background)
 
     @classmethod
     def get_styles_list(cls) -> list[str]:
